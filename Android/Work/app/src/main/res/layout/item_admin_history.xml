@@ -17,6 +17,7 @@
         android:padding="16dp"
         android:gravity="center_vertical">
 
+        <!-- 이름 + 날짜 -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -33,25 +34,57 @@
                 android:textColor="#212121"/>
 
             <TextView
-                android:id="@+id/tvAdminItemTime"
+                android:id="@+id/tvAdminItemDate"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="2025-12-15 09:00"
-                android:textSize="13sp"
+                android:text="2026-05-31"
+                android:textSize="12sp"
                 android:textColor="#6c757d"
                 android:layout_marginTop="3dp"/>
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvAdminItemType"
+        <!-- 출근 / 퇴근 뱃지 -->
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="출근"
-            android:textSize="13sp"
+            android:orientation="vertical"
+            android:gravity="end"
+            android:layout_marginEnd="10dp">
+
+            <TextView
+                android:id="@+id/tvAdminItemIn"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="11:00 출근"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="#2E7D32"
+                android:background="#E8F5E9"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"/>
+
+            <TextView
+                android:id="@+id/tvAdminItemOut"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="21:00 퇴근"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="#616161"
+                android:background="#EEEEEE"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:layout_marginTop="4dp"/>
+        </LinearLayout>
+
+        <!-- 근무 시간 -->
+        <TextView
+            android:id="@+id/tvAdminItemWorkHours"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="10h 0m"
+            android:textSize="14sp"
             android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:background="#FF1cc88a"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="6dp"/>
+            android:textColor="#212121"/>
     </LinearLayout>
 </androidx.cardview.widget.CardView>

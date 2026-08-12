@@ -76,8 +76,9 @@ public class AdminAttendanceAction extends HttpServlet {
         String rEndDate = request.getParameter("returnEndDate");
         String rSearchMemId = request.getParameter("returnSearchMemId");
 
-        response.sendRedirect("AdminHistory?startDate=" + (rStartDate != null ? rStartDate : "") 
-                            + "&endDate=" + (rEndDate != null ? rEndDate : "") 
+        response.sendRedirect("AdminHistory?storeId=" + (storeId != null ? storeId : "")
+                            + "&startDate=" + (rStartDate != null ? rStartDate : "")
+                            + "&endDate=" + (rEndDate != null ? rEndDate : "")
                             + "&searchMemId=" + (rSearchMemId != null ? rSearchMemId : ""));
     }
 }

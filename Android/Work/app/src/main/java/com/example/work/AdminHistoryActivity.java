@@ -2,7 +2,6 @@ package com.example.work;
 
 import android.app.DatePickerDialog;
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -112,24 +111,27 @@ public class AdminHistoryActivity extends AppCompatActivity {
         }
 
         // 리스트 아이템 클릭 (수정 화면으로 이동)
+        // 🚨 한 행에 출근/퇴근 기록이 합쳐져 있으므로, 출근 기록이 있으면 출근을,
+        //    없으면 퇴근 기록을 수정 대상으로 연다. (AdminEditActivity는 기록 1건 단위로 동작)
         listView.setOnItemClickListener((parent, view, position, id) -> {
             HistoryItem item = items.get(position);
-            Intent intent = new Intent(AdminHistoryActivity.this, AdminEditActivity.class);
+            boolean hasIn = item.inIdx != null && !item.inIdx.isEmpty();
+            boolean hasOut = item.outIdx != null && !item.outIdx.isEmpty();
+            if (!hasIn && !hasOut) return;
 
-            // 🚨 중요: AdminAttendanceAction 서블릿 처리를 위해 'idx'를 반드시 넘겨야 함
-            intent.putExtra("idx", item.idx);
+            Intent intent = new Intent(AdminHistoryActivity.this, AdminEditActivity.class);
             intent.putExtra("memId", item.memId);
             intent.putExtra("memName", item.name);
-            intent.putExtra("type", item.type);
-            intent.putExtra("fullTime", item.fullTime);
+            intent.putExtra("date", item.date);
 
-            try {
-                if (item.fullTime.length() >= 10) {
-                    intent.putExtra("date", item.fullTime.substring(0, 10));
-                    intent.putExtra("time", item.fullTime.substring(11));
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
+            if (hasIn) {
+                intent.putExtra("idx", item.inIdx);
+                intent.putExtra("type", "출근");
+                intent.putExtra("time", item.inTime);
+            } else {
+                intent.putExtra("idx", item.outIdx);
+                intent.putExtra("type", "퇴근");
+                intent.putExtra("time", item.outTime);
             }
 
             startActivity(intent);
@@ -210,37 +212,81 @@ public class AdminHistoryActivity extends AppCompatActivity {
     private void loadHistory() {
         try {
             items.clear();
-            String params = "?storeId=" + storeId + "&memId=" + selectedMemId + "&startDate=" + selectedStartDate + "&endDate=" + selectedEndDate;
+            String memIdParam = "ALL".equals(selectedMemId) ? "" : selectedMemId;
+            String params = "?storeId=" + storeId + "&searchMemId=" + memIdParam + "&startDate=" + selectedStartDate + "&endDate=" + selectedEndDate + "&isApp=true";
             URL url = new URL(listUrl + params);
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            android.util.Log.d("AdminHistory", "요청 URL: " + url.toString());
 
-            if (conn.getResponseCode() == HttpURLConnection.HTTP_OK) {
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(5000);
+
+            int responseCode = conn.getResponseCode();
+            android.util.Log.d("AdminHistory", "응답 코드: " + responseCode);
+
+            if (responseCode == HttpURLConnection.HTTP_OK) {
                 BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                 StringBuilder sb = new StringBuilder();
                 String line;
                 while ((line = br.readLine()) != null) sb.append(line);
 
-                JSONObject json = new JSONObject(sb.toString());
+                String responseBody = sb.toString();
+                android.util.Log.d("AdminHistory", "응답 본문: " + responseBody);
+
+                JSONObject json = new JSONObject(responseBody);
                 if (json.has("data")) {
+                    // 🚨 JSP(admin_attendance.jsp)와 동일하게 "날짜 + 직원" 기준으로
+                    //    출근/퇴근 기록을 하나의 행으로 합쳐서 보여준다.
+                    java.util.LinkedHashMap<String, HistoryItem> grouped = new java.util.LinkedHashMap<>();
                     JSONArray data = json.getJSONArray("data");
                     for (int i = 0; i < data.length(); i++) {
                         JSONObject obj = data.getJSONObject(i);
-                        // 🚨 팩트체크: 서버 JSON 응답에 'idx'가 반드시 포함되어 있어야 함
-                        items.add(new HistoryItem(
-                                obj.optString("idx", "0"),
-                                obj.optString("mem_id", ""),
-                                obj.getString("name"),
-                                obj.getString("type"),
-                                obj.getString("time")
-                        ));
+                        String idx = obj.optString("idx", "0");
+                        String memId = obj.optString("mem_id", "");
+                        String name = obj.optString("name", "");
+                        String type = obj.optString("type", "");
+                        String fullTime = obj.optString("time", "");
+
+                        if (fullTime.length() < 16) continue; // "yyyy-MM-dd HH:mm" 형식 미만이면 스킵
+
+                        String date = fullTime.substring(0, 10);
+                        String timeOnly = fullTime.substring(11, 16);
+                        String key = date + "_" + memId;
+
+                        HistoryItem item = grouped.get(key);
+                        if (item == null) {
+                            item = new HistoryItem(memId, name, date);
+                            grouped.put(key, item);
+                        }
+
+                        if ("출근".equals(type) || "IN".equals(type)) {
+                            item.inIdx = idx;
+                            item.inTime = timeOnly;
+                            item.inFullTime = fullTime;
+                        } else {
+                            item.outIdx = idx;
+                            item.outTime = timeOnly;
+                            item.outFullTime = fullTime;
+                        }
+                        item.recalcWorkHours();
                     }
+                    items.addAll(grouped.values());
+                } else {
+                    android.util.Log.w("AdminHistory", "data 키 없음. 전체 응답: " + responseBody);
                 }
                 runOnUiThread(() -> {
                     adapter.notifyDataSetChanged();
                     if (items.isEmpty()) Toast.makeText(this, "조회된 기록이 없습니다.", Toast.LENGTH_SHORT).show();
                 });
+            } else {
+                android.util.Log.e("AdminHistory", "HTTP 오류: " + responseCode);
+                runOnUiThread(() -> Toast.makeText(this, "서버 오류: " + responseCode, Toast.LENGTH_SHORT).show());
             }
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) {
+            android.util.Log.e("AdminHistory", "예외 발생", e);
+            runOnUiThread(() -> Toast.makeText(this, "통신 오류: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+        }
     }
 
     // 데이터 모델 클래스
@@ -250,9 +296,33 @@ public class AdminHistoryActivity extends AppCompatActivity {
     }
 
     static class HistoryItem {
-        String idx, memId, name, type, fullTime;
-        HistoryItem(String idx, String memId, String name, String type, String fullTime) {
-            this.idx = idx; this.memId = memId; this.name = name; this.type = type; this.fullTime = fullTime;
+        String memId, name, date;
+        String inIdx = "", outIdx = "";
+        String inTime = "-", outTime = "-";
+        String inFullTime = "", outFullTime = "";
+        String workHours = "-";
+
+        HistoryItem(String memId, String name, String date) {
+            this.memId = memId; this.name = name; this.date = date;
+        }
+
+        // 출근/퇴근 시간이 모두 있으면 근무시간 계산 (JSP와 동일한 로직)
+        void recalcWorkHours() {
+            if ("-".equals(inTime) || "-".equals(outTime)) {
+                workHours = "-";
+                return;
+            }
+            try {
+                String[] inParts = inTime.split(":");
+                String[] outParts = outTime.split(":");
+                int startMin = Integer.parseInt(inParts[0]) * 60 + Integer.parseInt(inParts[1]);
+                int endMin = Integer.parseInt(outParts[0]) * 60 + Integer.parseInt(outParts[1]);
+                long mins = endMin - startMin;
+                if (mins < 0) mins += 1440; // 자정 넘김 처리
+                workHours = String.format(Locale.KOREA, "%dh %dm", mins / 60, mins % 60);
+            } catch (Exception e) {
+                workHours = "-";
+            }
         }
     }
 
@@ -268,18 +338,30 @@ public class AdminHistoryActivity extends AppCompatActivity {
             HistoryItem item = items.get(position);
 
             TextView tvName = convertView.findViewById(R.id.tvAdminItemName);
-            TextView tvType = convertView.findViewById(R.id.tvAdminItemType);
-            TextView tvTime = convertView.findViewById(R.id.tvAdminItemTime);
+            TextView tvDate = convertView.findViewById(R.id.tvAdminItemDate);
+            TextView tvIn = convertView.findViewById(R.id.tvAdminItemIn);
+            TextView tvOut = convertView.findViewById(R.id.tvAdminItemOut);
+            TextView tvWorkHours = convertView.findViewById(R.id.tvAdminItemWorkHours);
 
             tvName.setText(item.name);
-            tvType.setText(item.type);
-            tvTime.setText(item.fullTime);
+            tvDate.setText(item.date);
+            tvWorkHours.setText(item.workHours);
 
-            if ("출근".equals(item.type) || "IN".equals(item.type)) {
-                tvType.setTextColor(Color.parseColor("#4CAF50"));
+            // 출근/퇴근 중 기록이 없는 쪽은 뱃지를 숨긴다 (JSP의 "-" 처리와 동일한 취지)
+            if (!"-".equals(item.inTime)) {
+                tvIn.setVisibility(View.VISIBLE);
+                tvIn.setText(item.inTime + " 출근");
             } else {
-                tvType.setTextColor(Color.parseColor("#F44336"));
+                tvIn.setVisibility(View.GONE);
             }
+
+            if (!"-".equals(item.outTime)) {
+                tvOut.setVisibility(View.VISIBLE);
+                tvOut.setText(item.outTime + " 퇴근");
+            } else {
+                tvOut.setVisibility(View.GONE);
+            }
+
             return convertView;
         }
     }

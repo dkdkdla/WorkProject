@@ -67,7 +67,7 @@
                     <label class="form-label fw-bold text-primary small">전화번호</label>
                     <div class="input-group input-group-lg border-bottom">
                         <span class="input-group-text bg-transparent border-0"><i class="fa-solid fa-phone text-muted"></i></span>
-                        <input type="text" name="phone" class="form-control border-0 bg-transparent shadow-none" placeholder="010-0000-0000" required>
+                        <input type="text" name="phone" id="phoneInput" class="form-control border-0 bg-transparent shadow-none" placeholder="010-0000-0000" maxlength="13" required>
                     </div>
                 </div>
 
@@ -96,6 +96,18 @@
 <jsp:include page="footer.jsp" />
 
 <script>
+    // 전화번호 자동 하이픈
+    document.getElementById('phoneInput').addEventListener('input', function() {
+        let val = this.value.replace(/\D/g, '');
+        if (val.length <= 3) {
+            this.value = val;
+        } else if (val.length <= 7) {
+            this.value = val.slice(0,3) + '-' + val.slice(3);
+        } else {
+            this.value = val.slice(0,3) + '-' + val.slice(3,7) + '-' + val.slice(7,11);
+        }
+    });
+
     document.getElementById('findPwForm').addEventListener('submit', function(e) {
         e.preventDefault();
         const formData = new URLSearchParams(new FormData(this));
