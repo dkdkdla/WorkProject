@@ -21,7 +21,7 @@ public class AdminStoreManager extends HttpServlet {
         response.setContentType("application/json; charset=UTF-8");
         PrintWriter out = response.getWriter();
         
-        try (Connection conn = DriverManager.getConnection("jdbc:sqlserver://localhost:1433;databaseName=Work;encrypt=false", "WorkUser", "pass")) {
+        try (Connection conn = DriverManager.getConnection("jdbc:sqlserver://localhost:1433;databaseName=Work;encrypt=false", "WorkUser", System.getenv("WORK_DB_PW"))) {
             String sql = "SELECT store_id, store_name FROM tb_store ORDER BY store_name ASC";
             try (PreparedStatement pstmt = conn.prepareStatement(sql);
                  ResultSet rs = pstmt.executeQuery()) {
@@ -47,7 +47,7 @@ public class AdminStoreManager extends HttpServlet {
         String storeId = request.getParameter("storeId");
         String storeName = request.getParameter("storeName");
 
-        try (Connection conn = DriverManager.getConnection("jdbc:sqlserver://localhost:1433;databaseName=Work;encrypt=false", "WorkUser", "pass")) {
+        try (Connection conn = DriverManager.getConnection("jdbc:sqlserver://localhost:1433;databaseName=Work;encrypt=false", "WorkUser", System.getenv("WORK_DB_PW"))) {
             if("add".equals(mode)) {
                 String sql = "INSERT INTO tb_store (store_id, store_name) VALUES (?, ?)";
                 try (PreparedStatement pstmt = conn.prepareStatement(sql)) {

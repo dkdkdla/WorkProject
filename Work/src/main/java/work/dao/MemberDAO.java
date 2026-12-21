@@ -392,7 +392,7 @@ public class MemberDAO {
         // DB 연결 정보 (기존 DAO에 정의된 변수가 있다면 그걸 사용하세요)
         String dbUrl = "jdbc:sqlserver://localhost:1433;databaseName=Work;encrypt=false";
         String dbId = "WorkUser";
-        String dbPw = "pass";
+        String dbPw = System.getenv("WORK_DB_PW");
 
         try {
             Class.forName("com.microsoft.sqlserver.jdbc.SQLServerDriver");
@@ -451,7 +451,7 @@ public class MemberDAO {
         // DB 정보 (기존 DAO 설정과 동일하게)
         String dbUrl = "jdbc:sqlserver://localhost:1433;databaseName=Work;encrypt=false";
         
-        try (Connection conn = DriverManager.getConnection(dbUrl, "WorkUser", "pass");
+        try (Connection conn = DriverManager.getConnection(dbUrl, "WorkUser", System.getenv("WORK_DB_PW"));
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
             

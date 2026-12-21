@@ -46,7 +46,7 @@ public class BoardWrite extends HttpServlet {
 
         String dbUrl = "jdbc:sqlserver://localhost:1433;databaseName=Work;encrypt=false";
         String dbId = "WorkUser";
-        String dbPw = "pass";
+        String dbPw = System.getenv("WORK_DB_PW");
 
         try {
             // 파일 업로드 처리 (이 시점에 파일은 이미 지정된 경로에 저장됨)

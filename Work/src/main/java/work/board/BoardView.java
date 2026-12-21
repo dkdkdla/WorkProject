@@ -34,7 +34,7 @@ public class BoardView extends HttpServlet {
 
         String dbUrl = "jdbc:sqlserver://localhost:1433;databaseName=Work;encrypt=false";
         String dbId = "WorkUser";
-        String dbPw = "pass";
+        String dbPw = System.getenv("WORK_DB_PW");
 
         try {
             Class.forName("com.microsoft.sqlserver.jdbc.SQLServerDriver");
