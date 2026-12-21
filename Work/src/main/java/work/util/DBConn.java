@@ -15,7 +15,7 @@ public class DBConn {
     // DB 연결 정보 (보안을 위해 final 설정 유지)
     private static final String DB_URL = "jdbc:sqlserver://localhost:1433;databaseName=Work;encrypt=false;trustServerCertificate=true;";
     private static final String DB_ID = "WorkUser"; 
-    private static final String DB_PW = "pass";     
+    private static final String DB_PW = System.getenv("WORK_DB_PW");     
 
     // 1. DB 연결 객체를 가져오는 메서드
     public static Connection getConnection() {
