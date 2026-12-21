@@ -1,3 +1,0 @@
-#Tomcat publish data
-#Wed Aug 12 12:37:01 KST 2026
-org.eclipse.jst.jee.server\:Work=C\:\\Work\\download\\apache-tomcat-9.0.73\\apache-tomcat-9.0.73\\wtpwebapps\\Work
